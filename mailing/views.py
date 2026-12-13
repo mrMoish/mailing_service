@@ -11,7 +11,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, T
 
 from .forms import MailingForm, MessageForm, RecipientForm
 from .models import Attempt, Mailing, Message, Recipient
-from .services import get_home_stats, get_user_stats, send_mailing
+from .services import get_cached_list, get_home_stats, get_user_stats, send_mailing
 
 private_cache = method_decorator(cache_control(private=True, max_age=60), name="dispatch")
 
@@ -24,6 +24,7 @@ class HomeView(TemplateView):
         return super().get_context_data(**kwargs, **get_home_stats())
 
 
+@private_cache
 class StatsView(LoginRequiredMixin, TemplateView):
     template_name = "mailing/stats.html"
 
@@ -41,6 +42,22 @@ class VisibleMixin(LoginRequiredMixin):
         if self.request.user.has_perm(self.view_all_permission):
             return queryset
         return queryset.filter(owner=self.request.user)
+
+
+class CachedListMixin(VisibleMixin):
+    """Список берётся из серверного кеша."""
+
+    paginate_by = 30
+
+    def get_queryset(self):
+        user = self.request.user
+        scope = "all" if user.has_perm(self.view_all_permission) else user.pk
+        # хеш пароля владельца в кеш не кладём
+        queryset = super().get_queryset().defer("owner__password")
+        return get_cached_list(self.model, scope, self.prepare_queryset(queryset))
+
+    def prepare_queryset(self, queryset):
+        return queryset
 
 
 class OwnerMixin(LoginRequiredMixin):
@@ -68,10 +85,10 @@ class ProtectedDeleteView(OwnerMixin, DeleteView):
 
 
 # --- Получатели ---
-class RecipientListView(VisibleMixin, ListView):
+class RecipientListView(CachedListMixin, ListView):
     model = Recipient
+    template_name = "mailing/recipient_list.html"
     view_all_permission = "mailing.view_all_recipients"
-    paginate_by = 30
 
 
 class RecipientDetailView(VisibleMixin, DetailView):
@@ -99,10 +116,10 @@ class RecipientDeleteView(ProtectedDeleteView):
 
 
 # --- Сообщения ---
-class MessageListView(VisibleMixin, ListView):
+class MessageListView(CachedListMixin, ListView):
     model = Message
+    template_name = "mailing/message_list.html"
     view_all_permission = "mailing.view_all_messages"
-    paginate_by = 30
 
 
 class MessageDetailView(VisibleMixin, DetailView):
@@ -130,13 +147,13 @@ class MessageDeleteView(ProtectedDeleteView):
 
 
 # --- Рассылки ---
-class MailingListView(VisibleMixin, ListView):
+class MailingListView(CachedListMixin, ListView):
     model = Mailing
+    template_name = "mailing/mailing_list.html"
     view_all_permission = "mailing.view_all_mailings"
-    paginate_by = 30
 
-    def get_queryset(self):
-        return super().get_queryset().select_related("message")
+    def prepare_queryset(self, queryset):
+        return queryset.select_related("message")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

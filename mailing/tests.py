@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.core import mail
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -168,3 +169,31 @@ class CacheTests(BaseTest):
             get_user_stats(self.owner)
         send_mailing(self.mailing)
         self.assertEqual(get_user_stats(self.owner)["sent"], 2)
+
+    def test_lists_are_cached_and_invalidated(self):
+        cache.clear()
+        url = reverse("mailing:recipient_list")
+
+        def emails(user):
+            self.client.force_login(user)
+            return {r.email for r in self.client.get(url).context["object_list"]}
+
+        self.assertEqual(len(emails(self.owner)), 2)
+        self.assertEqual(len(emails(self.manager)), 2)
+        # update() не вызывает сигналы, поэтому список должен прийти из кеша
+        Recipient.objects.filter(pk=self.recipients[0].pk).update(email="changed@example.com")
+        self.assertNotIn("changed@example.com", emails(self.owner))
+        Recipient.objects.create(owner=self.owner, email="new@example.com", full_name="N")
+        self.assertIn("new@example.com", emails(self.owner))
+        self.assertIn("new@example.com", emails(self.manager))
+        self.assertEqual(emails(self.other), set())
+
+    def test_mailing_list_follows_message_changes(self):
+        cache.clear()
+        self.client.force_login(self.owner)
+        url = reverse("mailing:mailing_list")
+        self.client.get(url)
+        self.message.subject = "Новая тема"
+        self.message.save()
+        mailing = self.client.get(url).context["object_list"][0]
+        self.assertEqual(mailing.message.subject, "Новая тема")

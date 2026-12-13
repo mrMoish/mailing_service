@@ -47,6 +47,16 @@ def _cached(key, compute):
     return data
 
 
+def get_cached_list(model, scope, queryset):
+    """scope — pk пользователя или "all" для того, кто видит все объекты."""
+    return _cached(f"list:{model._meta.model_name}:{scope}", lambda: list(queryset))
+
+
+def clear_list_cache(model, owner_id):
+    name = model._meta.model_name
+    cache.delete_many([f"list:{name}:{owner_id}", f"list:{name}:all"])
+
+
 def get_home_stats():
     def compute():
         now = timezone.now()
