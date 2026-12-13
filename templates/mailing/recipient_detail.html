@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">{{ object.full_name }}</h1>
+<p>{{ object.email }}</p>
+<p>{{ object.comment|linebreaksbr }}</p>
+{% if object.owner_id == user.pk %}
+  <a href="{% url 'mailing:recipient_update' object.pk %}">Изменить</a> ·
+  <a href="{% url 'mailing:recipient_delete' object.pk %}">Удалить</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Пользователи</h1>
+<table class="table">
+  <tr><th>Email</th><th>Состояние</th><th></th></tr>
+  {% for u in object_list %}
+  <tr><td>{{ u.email }}</td><td>{% if u.is_blocked %}заблокирован{% elif u.is_active %}активен{% else %}email не подтверждён{% endif %}</td>
+    <td>{% if perms.users.block_user and u != user and not u.is_superuser %}
+      <form method="post" action="{% url 'users:toggle_block' u.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">{% if u.is_blocked %}Разблокировать{% else %}Заблокировать{% endif %}</button></form>
+    {% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% include "pagination.html" %}
+{% endblock %}

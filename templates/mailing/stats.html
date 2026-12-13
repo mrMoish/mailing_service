@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Статистика</h1>
+<p>Успешных попыток: <b>{{ success }}</b> · Неуспешных: <b>{{ failed }}</b> · Отправлено сообщений: <b>{{ sent }}</b></p>
+<table class="table">
+  <tr><th>Рассылка</th><th>Успешно</th><th>Не успешно</th></tr>
+  {% for row in rows %}
+    <tr><td><a href="{% url 'mailing:mailing_detail' row.pk %}">№{{ row.pk }} — {{ row.message__subject }}</a></td><td>{{ row.success }}</td><td>{{ row.failed }}</td></tr>
+  {% empty %}<tr><td colspan="3">Пока нет рассылок.</td></tr>{% endfor %}
+</table>
+{% endblock %}

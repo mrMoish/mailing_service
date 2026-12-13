@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">{{ object }}</h1>
+<p>Статус: <b>{{ object.status }}</b>{% if not object.is_active %} · отключена{% endif %}<br>
+Период: {{ object.start_time|date:"d.m.Y H:i" }} — {{ object.end_time|date:"d.m.Y H:i" }}<br>
+Сообщение: {{ object.message.subject }}<br>
+Владелец: {{ object.owner.email }}</p>
+<h2 class="h5">Получатели</h2>
+<ul>{% for r in object.recipients.all %}<li>{{ r }}</li>{% endfor %}</ul>
+<div class="d-flex gap-2 mb-3">
+  {% if object.owner_id == user.pk %}
+  <form method="post" action="{% url 'mailing:mailing_send' object.pk %}">{% csrf_token %}<button class="btn btn-success">Отправить</button></form>
+  {% endif %}
+  {% if perms.mailing.disable_mailing %}
+  <form method="post" action="{% url 'mailing:mailing_toggle' object.pk %}">{% csrf_token %}<button class="btn btn-warning">{% if object.is_active %}Отключить{% else %}Включить{% endif %}</button></form>
+  {% endif %}
+</div>
+{% if object.owner_id == user.pk %}
+  <a href="{% url 'mailing:mailing_update' object.pk %}">Изменить</a> ·
+  <a href="{% url 'mailing:mailing_delete' object.pk %}">Удалить</a>
+{% endif %}
+<h2 class="h5 mt-4">Последние попытки</h2>
+<table class="table">
+  <tr><th>Время</th><th>Статус</th><th>Ответ сервера</th></tr>
+  {% for a in attempts %}<tr><td>{{ a.attempt_time|date:"d.m.Y H:i:s" }}</td><td>{{ a.status }}</td><td>{{ a.server_response }}</td></tr>
+  {% empty %}<tr><td colspan="3">Попыток ещё не было.</td></tr>{% endfor %}
+</table>
+{% endblock %}

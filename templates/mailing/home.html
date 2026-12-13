@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Главная</h1>
+<div class="row g-3">
+  <div class="col-md-4"><div class="card card-body">Всего рассылок<div class="display-6">{{ total_mailings }}</div></div></div>
+  <div class="col-md-4"><div class="card card-body">Активных рассылок<div class="display-6">{{ active_mailings }}</div></div></div>
+  <div class="col-md-4"><div class="card card-body">Уникальных получателей<div class="display-6">{{ unique_recipients }}</div></div></div>
+</div>
+{% endblock %}

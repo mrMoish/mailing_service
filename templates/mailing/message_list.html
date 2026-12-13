@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Сообщения</h1>
+<a class="btn btn-primary mb-3" href="{% url 'mailing:message_create' %}">Добавить</a>
+<div class="table-responsive"><table class="table">
+  <tr><th>Тема</th><th>Владелец</th><th></th></tr>
+  {% for object in object_list %}
+  <tr><td><a href="{% url 'mailing:message_detail' object.pk %}">{{ object.subject }}</a></td><td>{{ object.owner.email }}</td><td>{% if object.owner_id == user.pk %}
+  <a href="{% url 'mailing:message_update' object.pk %}">Изменить</a> ·
+  <a href="{% url 'mailing:message_delete' object.pk %}">Удалить</a>
+{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="3">Пока пусто.</td></tr>{% endfor %}
+</table></div>
+{% include "pagination.html" %}
+{% endblock %}
